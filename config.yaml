@@ -1,0 +1,9 @@
+target_column: status
+numeric_features:
+  - temperature
+  - pressure
+  - vibration
+  - rpm
+categorical_features:
+  - machine_type
+  - location
