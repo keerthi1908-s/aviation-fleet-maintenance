@@ -18,10 +18,12 @@ export default function AircraftDetails({ aircraft, onBack, onUpdateAircraft }: 
   const [alertResult, setAlertResult] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [showAlertPanel, setShowAlertPanel] = useState(false);
 
-  // Sends email alert via backend
+  // Sends email alert via backend — supports multiple comma-separated emails
   const handleSendAlert = async () => {
-    if (!alertEmail || !alertEmail.includes("@")) {
-      setAlertResult({ type: 'error', message: 'Please enter a valid email address.' });
+    const emails = alertEmail.split(",").map((e) => e.trim()).filter((e) => e.includes("@"));
+
+    if (emails.length === 0) {
+      setAlertResult({ type: 'error', message: 'Please enter at least one valid email address.' });
       return;
     }
 
@@ -33,7 +35,7 @@ export default function AircraftDetails({ aircraft, onBack, onUpdateAircraft }: 
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          recipientEmail: alertEmail,
+          recipientEmails: emails,
           aircraftId: aircraft.aircraftId,
         }),
       });
@@ -41,13 +43,13 @@ export default function AircraftDetails({ aircraft, onBack, onUpdateAircraft }: 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Failed to send alert email.");
+        throw new Error(data.error || "Failed to send alert emails.");
       }
 
-      setAlertResult({ type: 'success', message: `Alert sent successfully to ${alertEmail}` });
+      setAlertResult({ type: 'success', message: `Alert sent successfully to ${emails.join(", ")}` });
       setAlertEmail("");
     } catch (err: any) {
-      setAlertResult({ type: 'error', message: err.message || "Failed to send alert." });
+      setAlertResult({ type: 'error', message: err.message || "Failed to send alerts." });
     } finally {
       setIsAlertSending(false);
     }
@@ -203,7 +205,7 @@ export default function AircraftDetails({ aircraft, onBack, onUpdateAircraft }: 
               <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 type="email"
-                placeholder="Enter recipient email address..."
+                placeholder="Enter emails (comma-separated for multiple)..."
                 value={alertEmail}
                 onChange={(e) => { setAlertEmail(e.target.value); setAlertResult(null); }}
                 onKeyDown={(e) => e.key === "Enter" && handleSendAlert()}

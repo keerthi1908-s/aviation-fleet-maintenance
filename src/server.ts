@@ -315,10 +315,13 @@ app.get("/api/generate-report", (req, res) => {
 
 // ─── EMAIL ALERT ENDPOINT ────────────────────────────────────────
 app.post("/api/send-alert", async (req, res) => {
-  const { recipientEmail, aircraftId } = req.body as { recipientEmail?: string; aircraftId?: string };
+  const { recipientEmails, recipientEmail, aircraftId } = req.body as { recipientEmails?: string[]; recipientEmail?: string; aircraftId?: string };
 
-  if (!recipientEmail) {
-    return res.status(400).json({ error: "Recipient email is required." });
+  // Support both single email (recipientEmail) and multiple (recipientEmails)
+  const emails: string[] = recipientEmails || (recipientEmail ? [recipientEmail] : []);
+
+  if (emails.length === 0) {
+    return res.status(400).json({ error: "At least one recipient email is required." });
   }
 
   if (!aircraftId) {
@@ -453,7 +456,7 @@ app.post("/api/send-alert", async (req, res) => {
   try {
     const { data, error } = await resend.emails.send({
       from: "Aero-Maintain Alerts <onboarding@resend.dev>",
-      to: [recipientEmail],
+      to: emails,
       subject: `${aircraft.status === "Critical" ? "🚨 CRITICAL" : aircraft.status === "Marginal" ? "⚠️ MARGINAL" : "✅ HEALTHY"} Alert — Aircraft ${aircraft.aircraftId} | ${aircraft.model}`,
       html: htmlContent,
     });
@@ -465,7 +468,7 @@ app.post("/api/send-alert", async (req, res) => {
 
     return res.json({
       success: true,
-      message: `Alert email sent successfully to ${recipientEmail}`,
+      message: `Alert email sent successfully to ${emails.join(", ")}`,
       emailId: data?.id,
     });
   } catch (err: any) {
